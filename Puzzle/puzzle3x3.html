@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Képkirakó Puzzle</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f0f0f0;
+}
+
+h1 {
+    margin-top: 20px;
+}
+
+#timer {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 10px;
+}
+
+#puzzle {
+    width: 400px;
+    height: 400px;
+    margin: 20px auto;
+    display: grid;
+    border: 4px solid #333;
+}
+
+.tile {
+    border: 1px solid #ccc;
+    cursor: pointer;
+}
+
+.selected {
+    outline: 4px solid red;
+    z-index: 10;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+}
+</style>
+</head>
+<body>
+
+<h1>Képkirakó Puzzle</h1>
+
+<div id="timer">Idő: 00:00</div>
+
+<button onclick="shuffleTiles()">Újrakeverés</button>
+
+<div id="puzzle"></div>
+
+<p id="message"></p>
+
+<script>
+
+// CSAK EZT KELL MÓDOSÍTANI
+const size = 3;
+
+const boardSize = 400;
+
+const puzzle = document.getElementById("puzzle");
+
+let tiles = [];
+let selectedTile = null;
+
+let startTime;
+let timerInterval;
+
+function startTimer() {
+
+    clearInterval(timerInterval);
+
+    startTime = Date.now();
+
+    timerInterval = setInterval(() => {
+
+        const elapsed =
+            Math.floor((Date.now() - startTime) / 1000);
+
+        const minutes =
+            Math.floor(elapsed / 60);
+
+        const seconds =
+            elapsed % 60;
+
+        document.getElementById("timer").textContent =
+            `Idő: ${minutes}:${String(seconds).padStart(2, "0")}`;
+
+    }, 1000);
+}
+
+function createPuzzle() {
+
+    puzzle.innerHTML = "";
+
+    puzzle.style.gridTemplateColumns =
+        `repeat(${size}, 1fr)`;
+
+    puzzle.style.gridTemplateRows =
+        `repeat(${size}, 1fr)`;
+
+    tiles = [];
+
+    const tileSize = boardSize / size;
+
+    for (let i = 0; i < size * size; i++) {
+
+        const tile = document.createElement("div");
+
+        tile.className = "tile";
+
+        const x = i % size;
+        const y = Math.floor(i / size);
+
+        tile.dataset.correct = i;
+
+        tile.style.backgroundImage =
+            'url("https://karcagi-taleki.cms.intezmeny.edir.hu/uploads/telekiepulet1_d5f7c24b57.jpg")';
+
+        tile.style.backgroundSize =
+            `${boardSize}px ${boardSize}px`;
+
+        tile.style.backgroundPosition =
+            `-${x * tileSize}px -${y * tileSize}px`;
+
+        tile.addEventListener("click",
+            () => selectTile(tile));
+
+        tiles.push(tile);
+    }
+
+    shuffleTiles();
+}
+
+function shuffleTiles() {
+
+    document.getElementById("message").textContent = "";
+
+    let order =
+        [...Array(size * size).keys()];
+
+    for (let i = order.length - 1; i > 0; i--) {
+
+        let j =
+            Math.floor(Math.random() * (i + 1));
+
+        [order[i], order[j]] =
+            [order[j], order[i]];
+    }
+
+    puzzle.innerHTML = "";
+
+    order.forEach(index => {
+
+        puzzle.appendChild(tiles[index]);
+
+    });
+
+    startTimer();
+}
+
+function selectTile(tile) {
+
+    if (!selectedTile) {
+
+        selectedTile = tile;
+
+        tile.classList.add("selected");
+
+        return;
+    }
+
+    if (selectedTile === tile) {
+
+        tile.classList.remove("selected");
+
+        selectedTile = null;
+
+        return;
+    }
+
+    swapTiles(selectedTile, tile);
+
+    selectedTile.classList.remove("selected");
+
+    selectedTile = null;
+
+    checkWin();
+}
+
+function swapTiles(tile1, tile2) {
+
+    const parent = tile1.parentNode;
+
+    const temp = document.createElement("div");
+
+    parent.insertBefore(temp, tile1);
+
+    parent.insertBefore(tile1, tile2);
+
+    parent.insertBefore(tile2, temp);
+
+    parent.removeChild(temp);
+}
+
+function checkWin() {
+
+    const currentTiles =
+        [...puzzle.children];
+
+    let solved = true;
+
+    currentTiles.forEach((tile, index) => {
+
+        if (
+            parseInt(tile.dataset.correct) !== index
+        ) {
+            solved = false;
+        }
+
+    });
+
+    if (solved) {
+
+        clearInterval(timerInterval);
+
+        const elapsed =
+            Math.floor((Date.now() - startTime) / 1000);
+
+        const minutes =
+            Math.floor(elapsed / 60);
+
+        const seconds =
+            elapsed % 60;
+
+        document.getElementById("message").textContent =
+            `🎉 Gratulálok! Kiraktad a képet ${minutes}:${String(seconds).padStart(2, "0")} alatt!`;
+    }
+}
+
+createPuzzle();
+
+</script>
+
+</body>
+</html>

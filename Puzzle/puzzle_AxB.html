@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Képkirakó Puzzle</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    text-align:center;
+    background:#f2f2f2;
+    margin:20px;
+}
+
+h1{
+    margin-bottom:10px;
+}
+
+.controls{
+    margin:15px 0;
+}
+
+#puzzle{
+    margin:20px auto;
+    border:4px solid #333;
+    display:grid;
+    width:min(90vw,600px);
+    height:min(90vw,600px);
+    background:white;
+}
+
+.tile{
+    border:1px solid rgba(255,255,255,.3);
+    cursor:pointer;
+    user-select:none;
+    box-sizing:border-box;
+}
+
+.tile:hover{
+    opacity:.9;
+}
+
+.selected{
+    outline:4px solid red;
+    z-index:10;
+}
+
+.stats{
+    font-size:18px;
+    margin-top:10px;
+}
+
+#message{
+    margin-top:15px;
+    font-size:22px;
+    font-weight:bold;
+    color:green;
+}
+</style>
+</head>
+<body>
+
+<h1>🧩 Képkirakó Puzzle</h1>
+
+<div class="controls">
+    <input type="file" id="imageInput" accept="image/*">
+
+    <select id="gridSize">
+        <option value="3">3 × 3</option>
+        <option value="4">4 × 4</option>
+        <option value="5" selected>5 × 5</option>
+        <option value="6">6 × 6</option>
+        <option value="7">7 × 7</option>
+        <option value="8">8 × 8</option>
+    </select>
+
+    <button onclick="createPuzzle()">Új játék</button>
+</div>
+
+<div class="stats">
+    ⏱️ <span id="timer">00:00</span>
+    &nbsp;&nbsp;&nbsp;
+    🔢 <span id="moves">0</span> lépés
+</div>
+
+<div id="puzzle"></div>
+
+<div id="message"></div>
+
+<script>
+
+let imageURL =
+"https://karcagi-taleki.cms.intezmeny.edir.hu/uploads/telekiepulet1_d5f7c24b57.jpg";
+
+let size = 5;
+let tiles = [];
+let selectedTile = null;
+let startTime;
+let timerInterval;
+let moveCount = 0;
+
+const puzzle = document.getElementById("puzzle");
+
+document.getElementById("imageInput")
+.addEventListener("change", function(e){
+
+    const file = e.target.files[0];
+
+    if(!file) return;
+
+    imageURL = URL.createObjectURL(file);
+
+    createPuzzle();
+});
+
+function startTimer(){
+
+    clearInterval(timerInterval);
+
+    startTime = Date.now();
+
+    timerInterval = setInterval(()=>{
+
+        const elapsed =
+        Math.floor((Date.now()-startTime)/1000);
+
+        const m = Math.floor(elapsed/60);
+        const s = elapsed%60;
+
+        document.getElementById("timer").textContent =
+        `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+
+    },1000);
+}
+
+function shuffle(array){
+
+    for(let i=array.length-1;i>0;i--){
+
+        const j=Math.floor(Math.random()*(i+1));
+
+        [array[i],array[j]]=
+        [array[j],array[i]];
+    }
+
+    return array;
+}
+
+function createPuzzle(){
+
+    size =
+    parseInt(document.getElementById("gridSize").value);
+
+    selectedTile = null;
+    moveCount = 0;
+
+    document.getElementById("moves").textContent =
+    moveCount;
+
+    document.getElementById("message").textContent = "";
+
+    puzzle.innerHTML="";
+
+    puzzle.style.gridTemplateColumns =
+    `repeat(${size},1fr)`;
+
+    puzzle.style.gridTemplateRows =
+    `repeat(${size},1fr)`;
+
+    tiles=[];
+
+    const boardSize =
+    puzzle.clientWidth;
+
+    const tileSize =
+    boardSize/size;
+
+    for(let i=0;i<size*size;i++){
+
+        const tile =
+        document.createElement("div");
+
+        tile.className="tile";
+
+        const x=i%size;
+        const y=Math.floor(i/size);
+
+        tile.dataset.correct=i;
+
+        tile.style.backgroundImage=
+        `url(${imageURL})`;
+
+        tile.style.backgroundSize=
+        `${boardSize}px ${boardSize}px`;
+
+        tile.style.backgroundPosition=
+        `-${x*tileSize}px -${y*tileSize}px`;
+
+        tile.addEventListener(
+            "click",
+            ()=>selectTile(tile)
+        );
+
+        tiles.push(tile);
+    }
+
+    const shuffled =
+    shuffle([...tiles]);
+
+    shuffled.forEach(tile=>{
+        puzzle.appendChild(tile);
+    });
+
+    startTimer();
+}
+
+function selectTile(tile){
+
+    if(!selectedTile){
+
+        selectedTile=tile;
+
+        tile.classList.add("selected");
+
+        return;
+    }
+
+    if(selectedTile===tile){
+
+        tile.classList.remove("selected");
+
+        selectedTile=null;
+
+        return;
+    }
+
+    swapTiles(selectedTile,tile);
+
+    selectedTile.classList.remove("selected");
+
+    selectedTile=null;
+
+    moveCount++;
+
+    document.getElementById("moves").textContent =
+    moveCount;
+
+    checkWin();
+}
+
+function swapTiles(a,b){
+
+    const parent=a.parentNode;
+
+    const aNext=
+    a.nextSibling===b ? a : a.nextSibling;
+
+    parent.insertBefore(a,b);
+
+    parent.insertBefore(b,aNext);
+}
+
+function checkWin(){
+
+    const current=
+    [...puzzle.children];
+
+    let solved=true;
+
+    current.forEach((tile,index)=>{
+
+        if(
+            parseInt(tile.dataset.correct)!==index
+        ){
+            solved=false;
+        }
+    });
+
+    if(solved){
+
+        clearInterval(timerInterval);
+
+        const elapsed =
+        Math.floor((Date.now()-startTime)/1000);
+
+        const m=Math.floor(elapsed/60);
+        const s=elapsed%60;
+
+        document.getElementById("message").innerHTML=
+        `🎉 Gratulálok!<br>
+        Idő: ${m}:${String(s).padStart(2,"0")}<br>
+        Lépések: ${moveCount}`;
+    }
+}
+
+window.onload=createPuzzle;
+
+</script>
+
+</body>
+</html>

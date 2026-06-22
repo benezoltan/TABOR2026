@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Labirintus játék</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas {
+      background: #222;
+      border: 2px solid white;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const tileSize = 40;
+
+// 0 = út, 1 = fal, 2 = cél
+const map = [
+  [1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,1,0,0,0,0,1],
+  [1,0,1,0,1,0,1,1,0,1],
+  [1,0,1,0,0,0,0,1,0,1],
+  [1,0,1,1,1,1,0,1,0,1],
+  [1,0,0,0,0,1,0,0,0,1],
+  [1,1,1,1,0,1,1,1,0,1],
+  [1,0,0,1,0,0,0,1,0,1],
+  [1,0,0,0,0,1,0,0,2,1],
+  [1,1,1,1,1,1,1,1,1,1],
+];
+
+let player = {
+  x: 1,
+  y: 1
+};
+
+document.addEventListener("keydown", move);
+
+function move(e) {
+  let newX = player.x;
+  let newY = player.y;
+
+  if (e.key === "ArrowUp") newY--;
+  if (e.key === "ArrowDown") newY++;
+  if (e.key === "ArrowLeft") newX--;
+  if (e.key === "ArrowRight") newX++;
+
+  // fal ütközés
+  if (map[newY][newX] !== 1) {
+    player.x = newX;
+    player.y = newY;
+  }
+
+  checkWin();
+  draw();
+}
+
+function checkWin() {
+  if (map[player.y][player.x] === 2) {
+    setTimeout(() => {
+      alert("🎉 Nyertél!");
+    }, 100);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0,0,400,400);
+
+  for (let y = 0; y < map.length; y++) {
+    for (let x = 0; x < map[y].length; x++) {
+      
+      if (map[y][x] === 1) {
+        ctx.fillStyle = "white";
+        ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
+      }
+
+      if (map[y][x] === 2) {
+        ctx.fillStyle = "green";
+        ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
+      }
+    }
+  }
+
+  // játékos
+  ctx.fillStyle = "red";
+  ctx.fillRect(player.x*tileSize, player.y*tileSize, tileSize, tileSize);
+}
+
+draw();
+</script>
+
+</body>
+</html>
